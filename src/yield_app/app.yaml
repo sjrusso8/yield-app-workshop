@@ -1,0 +1,12 @@
+# How the Databricks Apps runtime starts the app.
+# Shiny needs host and port set explicitly (the runtime only sets them for Streamlit, Dash, ...).
+# shortcut: $DATABRICKS_APP_PORT spelling is untested; if the app won't start, hard-code "8000".
+command: ["shiny", "run", "app.py", "--host", "0.0.0.0", "--port", "$DATABRICKS_APP_PORT"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID       # hard-coded: the token's owner has CAN_USE, not the app SP
+    value: "<placeholder: SQL warehouse id>"
+  - name: NXP_SP_TOKEN                  # option A: from the workspace secret scope (workshop: your PAT)
+    valueFrom: nxp-sp-secret
+  # Option B (Unity Catalog secret) instead of NXP_SP_TOKEN:
+  # - name: NXP_SP_SECRET_NAME
+  #   value: "1dp_mfg_sbx.<schema>.nxp_sp_secret"

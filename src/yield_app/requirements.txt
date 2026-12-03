@@ -1,0 +1,9 @@
+# Extra packages for the Databricks Apps runtime (shiny is preinstalled).
+shinywidgets
+plotly
+pandas
+numpy
+scipy
+pyyaml
+databricks-sdk>=0.188.0         # the preinstalled SDK has no w.postgres
+databricks-sql-connector
