@@ -35,6 +35,14 @@ def load_settings(path=CONFIG_PATH, env=None, current_user=current_user_name) ->
     settings_dict["env_name"] = env_name
     settings_dict["env"] = settings_dict["environments"][env_name]
 
+    # Day 2: one bundle, three targets. The app's name ends in its target (yield-app-acc), so the
+    # deployed app picks its own per-target values from config.yaml's targets block.
+    app_name = env.get("DATABRICKS_APP_NAME", "")
+    target = app_name.rsplit("-", 1)[-1] if app_name else env.get("YIELD_TARGET", "dev")
+    settings_dict["target"] = target
+    for section, values in (settings_dict.get("targets", {}).get(target) or {}).items():
+        settings_dict[section].update(values)
+
     data = settings_dict["data"]
     data["catalog"] = env.get("YIELD_CATALOG") or data["catalog"]
     schema = env.get("YIELD_SCHEMA") or data.get("schema")

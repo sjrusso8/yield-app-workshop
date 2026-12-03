@@ -42,5 +42,14 @@ lakebase:                     # Day 2: review decisions (writeback.py)
   schema: yield_app
   table: split_reviews
 
+targets:                      # Day 2: per-target overrides, picked from the app name (yield-app-<target>)
+  dev: {}                     # dev uses data.schema and lakebase.project above
+  acc:
+    data: { schema: yield_app_acc }
+    lakebase: { project: yield-app-acc }
+  prd:
+    data: { schema: yield_app_prd }
+    lakebase: { project: yield-app-prd }
+
 genie:                        # bonus
   space_id: null

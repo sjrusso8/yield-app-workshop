@@ -21,3 +21,27 @@ targets:
     default: true
     workspace:
       host: "https://<placeholder: 1dp-mfg-sbx host>"
+
+  acc:                         # shared acceptance copy, same workspace, its own schema and names
+    workspace:
+      host: "https://<placeholder: 1dp-mfg-sbx host>"
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: yield_app_acc
+      lakebase_project: yield-app-acc
+
+  prd:
+    mode: production           # checks the Git branch, requires run_as and permissions, no overrides
+    git:
+      branch: production       # prd deploys only from the production branch (Day 1 branch model)
+    workspace:
+      host: "https://<placeholder: 1dp-mfg-sbx host>"
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: "<placeholder: deploy service principal application id>"
+    permissions:
+      - group_name: "<placeholder: yield app owners group>"
+        level: CAN_MANAGE
+    variables:
+      schema: yield_app_prd
+      lakebase_project: yield-app-prd

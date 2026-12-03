@@ -40,3 +40,20 @@ def test_app_with_schema_in_config(tmp_path):
     s = load_settings(path=cfg, env={"DATABRICKS_APP_NAME": "yield-app-dev"})
     assert s["env_name"] == "app"
     assert s["data"]["schema"] == "steven_russo"
+
+
+def test_deployed_app_picks_its_target_from_its_name():
+    s = load_settings(env={"DATABRICKS_APP_NAME": "yield-app-acc"})
+    assert s["target"] == "acc"
+    assert s["data"]["schema"] == "yield_app_acc"
+    assert s["lakebase"]["project"] == "yield-app-acc"
+
+
+def test_env_var_still_beats_target_override():
+    s = load_settings(env={"DATABRICKS_APP_NAME": "yield-app-prd", "YIELD_SCHEMA": "other"})
+    assert (s["target"], s["data"]["schema"]) == ("prd", "other")
+
+
+def test_local_defaults_to_dev_target():
+    s = load_settings(env={}, current_user=lambda profile: "a.b@nxp.com")
+    assert s["target"] == "dev" and s["data"]["schema"] == "a_b"

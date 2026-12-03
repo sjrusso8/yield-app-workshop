@@ -147,3 +147,13 @@ Set the same project id in **two** places: `lakebase_project` in `databricks.yml
 ```bash
 databricks bundle deploy -t dev && databricks bundle run yield_app -t dev
 ```
+
+## cp-6 → cp-7: promote dev → acc → prd
+
+`databricks.yml` now has three targets in the same workspace. They differ only by names (`yield-app-<target>`),
+schemas (`yield_app_acc`, `yield_app_prd`) and Lakebase projects. The deployed app reads its own target from its name
+and takes that target's values from `config.yaml`'s `targets` block.
+
+- **`prd`** uses `mode: production`. It runs as the deploy service principal (`run_as`), lives under a fixed
+  `root_path`, and deploys only from the `production` branch.
+- **There is no CI file.** `docs/ci_cd.md` lists what a GitLab runner would run, stage by stage.
