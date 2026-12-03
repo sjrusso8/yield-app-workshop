@@ -121,3 +121,16 @@ databricks bundle run yield_stats -t dev --params experiment_id=EXP-02
 ```
 
 The results are in `` `1dp_mfg_sbx`.<you>.split_results ``, one row per parameter per run.
+
+## cp-4 → cp-5: keep the app responsive
+
+The app no longer runs the analysis itself. **Run split analysis** starts the `yield_stats` job
+(`runner.start_run`) and polls it in an `@reactive.extended_task`, so the rest of the page keeps working.
+The app's own service principal gets `CAN_MANAGE_RUN` on the job through its `yield-stats-job` resource, and the job id
+arrives as `YIELD_STATS_JOB_ID`.
+
+```bash
+databricks bundle deploy -t dev && databricks bundle run yield_app -t dev
+```
+
+Locally, set `jobs.yield_stats_id` in `config.yaml` (from `databricks bundle summary -t dev`).

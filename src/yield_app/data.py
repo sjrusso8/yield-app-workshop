@@ -124,7 +124,7 @@ def load_results(
         run_filter = f"run_id = ({latest})"
     else:
         run_filter, params["run"] = "run_id = :run", str(run_id)
-    sql = f"SELECT * FROM {results} WHERE experiment_id = :exp AND {run_filter}"
+    sql = f"SELECT * FROM {results} WHERE experiment_id = :exp AND {run_filter} ORDER BY test_txt"
     return query(settings_dict, sql, params)
 
 

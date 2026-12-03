@@ -1,5 +1,6 @@
 """Layout and reactivity only: never does math, never builds SQL, never reads files or env."""
 
+import asyncio
 import time
 
 import pandas as pd
@@ -8,7 +9,7 @@ from shiny import App, reactive, render, ui
 from shinywidgets import output_widget, render_widget
 
 import data
-import stats
+import runner
 import writeback
 
 DECISIONS = {"approve": "Approve", "reject": "Reject", "more_data": "Needs more data"}
@@ -19,7 +20,7 @@ def build_app(settings_dict: dict) -> App:
         ui.sidebar(
             ui.input_select("experiment", "Experiment", choices=[]),
             ui.input_selectize("params", "Parameters", choices=[], multiple=True),
-            ui.input_action_button("run", "Run split analysis", class_="btn-primary"),
+            ui.input_task_button("run", "Run split analysis", label_busy="Running on a job…"),
             ui.output_text("status"),
             width=300,
         ),
@@ -53,9 +54,8 @@ def build_app(settings_dict: dict) -> App:
     )
 
     def server(input, output, session):
-        summary = reactive.value(pd.DataFrame())
-        measurements = reactive.value(pd.DataFrame())
-        status_msg = reactive.value("Pick an experiment, then run the analysis.")
+        w = runner.client(settings_dict)
+        progress = {}  # written by the task, read by the status line; not reactive on purpose
 
         @reactive.effect
         def _init_choices():
@@ -72,6 +72,25 @@ def build_app(settings_dict: dict) -> App:
             )
             params = data.load_parameters(settings_dict)
             ui.update_selectize("params", choices=params, selected=params)
+
+        @ui.bind_task_button(button_id="run")
+        @reactive.extended_task
+        async def analysis(experiment_id: str) -> dict:
+            # Day 2: the analysis runs on a Lakeflow Job; this session only waits, without blocking.
+            loop = asyncio.get_running_loop()
+            run_id = await loop.run_in_executor(
+                None, runner.start_run, w, settings_dict, experiment_id
+            )
+            progress.update(run_id=run_id, life_cycle="PENDING")
+            final = await runner.wait_for_run(w.jobs.get_run, run_id, progress=progress)
+            return {"experiment_id": experiment_id, **final}
+
+        @reactive.effect
+        @reactive.event(input.run)
+        def _run():
+            progress.clear()
+            progress["started"] = time.monotonic()
+            analysis(input.experiment())  # inputs go in as arguments, never read inside the task
 
         @reactive.calc
         def context():
@@ -107,20 +126,29 @@ def build_app(settings_dict: dict) -> App:
                 return "–"
             return f"{(exp['yield'] - base['yield']) * 100:+.1f} pts"
 
-        @reactive.effect
-        @reactive.event(input.run)
-        def _run():
-            # Day 1: synchronous on purpose. The whole session waits here; Day 2 makes it async.
-            t0 = time.perf_counter()
-            df = data.load_measurements(settings_dict, input.experiment(), list(input.params()))
-            result, _ = stats.run_split_analysis(df, settings_dict)
-            measurements.set(df)
-            summary.set(result)
-            status_msg.set(f"Done in {time.perf_counter() - t0:.1f} s · {len(result)} parameters")
-
         @render.text
         def status():
-            return status_msg()
+            state = analysis.status()
+            if state == "running":
+                reactive.invalidate_later(1)
+                elapsed = time.monotonic() - progress.get("started", time.monotonic())
+                life = progress.get("life_cycle", "STARTING")
+                return f"{life} · {elapsed:.0f} s · run {progress.get('run_id', '…')}"
+            if state == "success":
+                r = analysis.result()
+                return f"{r['result']} · {r['experiment_id']} · run {r['run_id']}"
+            if state == "error":
+                return (
+                    "The run failed to start or finish: check the Logs tab and the job's run page."
+                )
+            return "Pick an experiment, then run the analysis."
+
+        @reactive.calc
+        def summary() -> pd.DataFrame:
+            if analysis.status() != "success" or not analysis.result()["ok"]:
+                return pd.DataFrame()
+            r = analysis.result()
+            return data.load_results(settings_dict, r["experiment_id"], r["run_id"])
 
         @render.data_frame
         def results():
@@ -146,10 +174,11 @@ def build_app(settings_dict: dict) -> App:
 
         @render_widget
         def boxplot():
-            param, df = selected_param(), measurements()
+            param = selected_param()
             if param is None:
                 return px.box(title="Run the analysis, then click a row")
-            sub = df[(df["test_txt"] == param) & df["result_dbl"].abs().lt(1e5)]
+            df = data.load_measurements(settings_dict, analysis.result()["experiment_id"], [param])
+            sub = df[df["result_dbl"].abs().lt(1e5)]
             return px.box(
                 sub, x="split", y="result_dbl", color="split", points="outliers", title=param
             )

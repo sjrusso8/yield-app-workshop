@@ -5,6 +5,8 @@ command: ["shiny", "run", "app.py", "--host", "0.0.0.0", "--port", "$DATABRICKS_
 env:
   - name: DATABRICKS_WAREHOUSE_ID       # hard-coded: the token's owner has CAN_USE, not the app SP
     value: "<placeholder: SQL warehouse id>"
+  - name: YIELD_STATS_JOB_ID            # from the app's job resource (Day 2)
+    valueFrom: yield-stats-job
   - name: NXP_SP_TOKEN                  # option A: from the workspace secret scope (workshop: your PAT)
     valueFrom: nxp-sp-secret
   # Option B (Unity Catalog secret) instead of NXP_SP_TOKEN:

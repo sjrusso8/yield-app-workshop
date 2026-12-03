@@ -5,7 +5,11 @@ resources:
       description: Split analysis (scaled-down CABStat) - workshop app
       source_code_path: ../src/yield_app     # relative to this file
       resources:
-        - name: nxp-sp-secret                # option A: the app SP's one grant
+        - name: yield-stats-job              # Day 2: the app SP may start and watch the job
+          job:
+            id: ${resources.jobs.yield_stats.id}
+            permission: CAN_MANAGE_RUN
+        - name: nxp-sp-secret                # option A: lets the app SP read the NXP SP secret
           secret:
             scope: yield-app-${workspace.current_user.short_name}   # you create it (README, cp-2 → cp-3)
             key: nxp-sp-token

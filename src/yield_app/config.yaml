@@ -19,6 +19,9 @@ data:
     split_results: split_results                  # written by the yield_stats job (Day 2)
     split_results_details: split_results_details
 
+jobs:
+  yield_stats_id: null        # local only; the app gets the id from its job resource (YIELD_STATS_JOB_ID)
+
 sql_warehouse:
   http_path: "<placeholder: /sql/1.0/warehouses/...>"   # local only; the app gets the id from its resource
 
