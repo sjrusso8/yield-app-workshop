@@ -1,0 +1,36 @@
+[project]
+name = "yield-app"
+version = "0.1.0"
+description = "Workshop app: a scaled-down CAB split analysis in Python Shiny on Databricks Apps"
+requires-python = ">=3.12,<3.13"  # Databricks Connect 17.3 needs 3.12; the app runtime uses requirements.txt
+dependencies = [
+    "shiny",
+    "shinywidgets",
+    "plotly",
+    "pandas",
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "databricks-sdk",
+    "databricks-sql-connector",
+]
+
+[dependency-groups]
+dev = [
+    "databricks-connect==17.3.*",
+    "pytest",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src/yield_app", "tests"]  # sibling imports (import stats) are first-party
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src/yield_app"]
+testpaths = ["tests"]
+markers = ["connect: reads a real table through Databricks Connect (needs the mfg-sbx profile)"]

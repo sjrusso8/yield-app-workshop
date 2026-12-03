@@ -1,0 +1,97 @@
+# yield-app
+
+This is the workshop app: a scaled-down **CAB split analysis** in Python Shiny, running on Databricks Apps.
+
+You pick a split experiment, and the app compares baseline wafers against experimental wafers. It runs eight
+robust-statistics steps (`src/yield_app/stats.py`) and shows the yield context.
+
+On Day 1 the app is a monolith **on purpose**: **Run split analysis** blocks the page for several seconds. Day 2 fixes
+that.
+
+```
+databricks.yml / resources/      the bundle (cp-3)
+src/yield_app/                   the app: settings.py, data.py, stats.py, ui.py, writeback.py, app.py
+notebooks/00_generate_data.py    builds your three tables with dbldatagen
+notebooks/explore.ipynb          the pipeline step by step (breakpoint demo)
+tests/                           pytest: settings, stats, app, and one Databricks Connect test
+```
+
+Fell behind? Run `git stash && git checkout cp-<n>` and carry on. Every step is a branch (`cp-0` … `cp-8`), so the
+Databricks Git folder's branch picker can switch to it too.
+
+`uv.lock` isn't in the repo: run `uv lock && uv sync` once after cloning, so it resolves against your own package index.
+
+---
+
+## cp-0 → cp-1: tooling and data
+
+```bash
+./install_tool.sh --all                   # Databricks CLI, uv, Python 3.12 (+ Genie Code CLI, VS Code extension)
+databricks --version                      # 1.0.0 or later
+databricks auth login --host <1dp-mfg-sbx host> --profile mfg-sbx
+# add this line under [mfg-sbx] in ~/.databrickscfg:
+#   serverless_compute_id = auto
+uv lock && uv sync                        # resolves against your package index, then creates .venv/ (Python 3.12)
+```
+
+1. **Generate your data.** Run `notebooks/00_generate_data.py` on serverless. It writes to
+   `` `1dp_mfg_sbx`.<your cleaned username> ``, for example `steven_russo`.
+2. **Point at a warehouse** for local runs: set `sql_warehouse.http_path` in `src/yield_app/config.yaml`.
+
+```bash
+uv run ruff check
+uv run pytest            # includes test_data_connect.py, which reads your table on serverless
+```
+
+## cp-1 → cp-2: the monolith, locally
+
+```bash
+uv run pytest
+uv run shiny run src/yield_app/app.py     # http://localhost:8000
+```
+
+Pick `EXP-02`, then click **Run split analysis**:
+- The page freezes for a few seconds.
+- `VTN` and `IDSAT_N` then fail the equivalence test.
+- `RSH_POLY` is flagged for outliers.
+
+## cp-2 → cp-3: deploy to dev
+
+1. **Set your schema in `config.yaml`:** `data.schema: <your cleaned username>`. The deployed app runs as a
+   service principal, so it can't work out your username itself.
+2. **Create the secret the app queries with.** In production the app reads Unity Catalog as the NXP service
+   principal. In the workshop, your own personal access token stands in for that principal's credential. Put it in
+   a workspace secret scope named after you:
+   ```bash
+   databricks secrets create-scope yield-app-<you> -p mfg-sbx
+   databricks tokens create --comment "yield-app workshop" --lifetime-seconds 604800 -p mfg-sbx  # copy token_value
+   databricks secrets put-secret yield-app-<you> nxp-sp-token -p mfg-sbx                        # paste it at the prompt
+   ```
+   `<you>` is the name in your `[dev <you>]` prefix, usually the same as your cleaned username. The bundle grants the
+   app's service principal `READ` on the scope (`resources/yield_app.app.yml`).
+3. **Fill in the placeholders:**
+   - `databricks.yml`: workspace `host`
+   - `app.yaml`: `DATABRICKS_WAREHOUSE_ID`, a warehouse your token can use. It's hard-coded because the app has no
+     warehouse resource: whoever deploys the app can't grant the app's service principal access to it.
+
+```bash
+databricks bundle validate -t dev
+databricks bundle deploy -t dev           # uploads; doesn't start the app
+databricks bundle run yield_app -t dev    # starts it
+databricks bundle summary -t dev          # the app URL
+```
+
+Your app appears as **`[dev <you>] yield-app-dev`**.
+
+**Grants.** The token's owner (you, in the workshop) needs `SELECT` on your tables and `CAN_USE` on the warehouse.
+The app's own service principal only reads the secret, and the bundle grants that.
+
+## Settings
+
+`src/yield_app/config.yaml` is loaded once into `settings_dict` by `settings.load_settings()`.
+
+**Catalog and schema:** the env vars `YIELD_CATALOG` / `YIELD_SCHEMA` win, then `config.yaml`, then (locally) your
+cleaned username.
+
+**Tuning:** `statistical_analysis.bootstrap.n_boot` sets how slow **Run split analysis** is (about 4 s on a laptop at
+2000).

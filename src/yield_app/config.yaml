@@ -1,0 +1,39 @@
+# Loaded once into settings_dict by settings.load_settings().
+# Same idea as the team's conf/*.yaml files: one file, plain values, read at session start.
+
+environments:
+  local:                      # laptop: VS Code / shiny run / apps run-local
+    profile: mfg-sbx          # Databricks CLI profile
+  app:                        # Databricks Apps runtime
+    profile: null
+
+data:
+  catalog: 1dp_mfg_sbx        # override: YIELD_CATALOG
+  schema: null                # null -> your cleaned username (local only); override: YIELD_SCHEMA
+                              # the deployed app runs as a service principal, so set this to your
+                              # cleaned username before `bundle deploy` (e.g. steven_russo)
+  tables:
+    wafer_splits: wafer_splits
+    param_measurements: param_measurements
+    die_results: die_results
+
+sql_warehouse:
+  http_path: "<placeholder: /sql/1.0/warehouses/...>"   # local only; the app gets the id from its resource
+
+statistical_analysis:
+  bogus_values: [101010, 1.0e+7, -101010, -1.0e+7, 5000000, 5000500, -1.0e+6, 1.0e+6]  # YAML needs the + sign or it reads a string
+  valid_data: { min_obs: 100, remove_na: true }
+  mean: { probs: [0.025, 0.975] }
+  stddev: { k: 1.5, tol: 1.0e-6, max_iter: 50, ratio_limit: 1.5 }
+  equivalence: { epsilon_factor: 0.5, alpha: 0.05 }
+  outliers: { iqr_multiplier: 3.0, alpha: 0.05 }
+  bootstrap: { n_boot: 2000, seed: 7 }   # n_boot is the knob for how slow "Run split analysis" feels
+
+lakebase:                     # Day 2
+  enabled: false
+  instance: "<placeholder>"
+  database: "<placeholder>"
+  table: split_reviews
+
+genie:                        # bonus
+  space_id: null

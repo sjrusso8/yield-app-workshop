@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.databricks/
+# each attendee locks against their own package index
+uv.lock
+*.pyc
