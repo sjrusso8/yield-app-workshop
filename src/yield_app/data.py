@@ -113,6 +113,21 @@ def load_yield_context(settings_dict: dict, experiment_id: str) -> dict[str, pd.
     return {"summary": summary, "pareto": pareto, "wafer_map": wafer_map}
 
 
+def load_results(
+    settings_dict: dict, experiment_id: str, run_id: str | None = None
+) -> pd.DataFrame:
+    """The yield_stats job's summary for one experiment: a given run, or the latest one."""
+    results = table(settings_dict, "split_results")
+    params = {"exp": experiment_id}
+    if run_id is None:
+        latest = f"SELECT max_by(run_id, computed_at) FROM {results} WHERE experiment_id = :exp"
+        run_filter = f"run_id = ({latest})"
+    else:
+        run_filter, params["run"] = "run_id = :run", str(run_id)
+    sql = f"SELECT * FROM {results} WHERE experiment_id = :exp AND {run_filter}"
+    return query(settings_dict, sql, params)
+
+
 def load_measurements(settings_dict: dict, experiment_id: str, params: list[str]) -> pd.DataFrame:
     """The input to stats.run_split_analysis: test_txt, split, result_dbl, tool_id."""
     names = {f"p{i}": v for i, v in enumerate(params)}

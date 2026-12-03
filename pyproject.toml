@@ -24,13 +24,13 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-src = ["src/yield_app", "tests"]  # sibling imports (import stats) are first-party
+src = ["src/yield_app", "src/jobs", "tests"]  # sibling imports (import stats) are first-party
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src/yield_app"]
+pythonpath = ["src/yield_app", "src/jobs"]
 testpaths = ["tests"]
 markers = ["connect: reads a real table through Databricks Connect (needs the mfg-sbx profile)"]

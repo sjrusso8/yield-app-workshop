@@ -16,6 +16,8 @@ data:
     wafer_splits: wafer_splits
     param_measurements: param_measurements
     die_results: die_results
+    split_results: split_results                  # written by the yield_stats job (Day 2)
+    split_results_details: split_results_details
 
 sql_warehouse:
   http_path: "<placeholder: /sql/1.0/warehouses/...>"   # local only; the app gets the id from its resource

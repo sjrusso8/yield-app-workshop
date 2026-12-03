@@ -8,6 +8,9 @@ variables:
   catalog:
     description: Unity Catalog catalog for the app's tables
     default: 1dp_mfg_sbx
+  schema:
+    description: Schema with your tables (dev - your cleaned username)
+    default: "<placeholder: your cleaned username>"
 
 targets:
   dev:

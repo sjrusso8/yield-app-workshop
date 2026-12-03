@@ -95,3 +95,29 @@ cleaned username.
 
 **Tuning:** `statistical_analysis.bootstrap.n_boot` sets how slow **Run split analysis** is (about 4 s on a laptop at
 2000).
+
+---
+
+# Day 2
+
+Day 2 takes the monolith apart. Each step is a branch: `git checkout cp-<n>`.
+
+| Branch | What changes |
+| --- | --- |
+| `cp-4` | The split analysis runs as the `yield_stats` Lakeflow Job and writes `split_results` |
+| `cp-5` | The app starts the job and polls it without blocking (`@reactive.extended_task`) |
+| `cp-6` | Review decisions are written to Lakebase Postgres |
+| `cp-7` | `acc` and `prd` targets: the same bundle, promoted |
+| `cp-8` | Least-privilege permissions and grants, structured logs, monitoring queries |
+
+## cp-3 → cp-4: the job
+
+`src/jobs/yield_stats.py` calls `stats.run_split_analysis` unchanged and appends the results to
+`split_results` / `split_results_details`. Set `schema` in `databricks.yml` to your cleaned username, then:
+
+```bash
+databricks bundle deploy -t dev
+databricks bundle run yield_stats -t dev --params experiment_id=EXP-02
+```
+
+The results are in `` `1dp_mfg_sbx`.<you>.split_results ``, one row per parameter per run.

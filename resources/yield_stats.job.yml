@@ -1,0 +1,39 @@
+resources:
+  jobs:
+    yield_stats:
+      name: yield-stats-${bundle.target}
+      description: Split analysis (stats.run_split_analysis) for one experiment, results to Delta
+      max_concurrent_runs: 5
+      parameters:
+        - name: experiment_id
+          default: EXP-02
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: run_label
+          default: manual
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - scipy
+              - pyyaml
+              - databricks-sql-connector
+      tasks:
+        - task_key: run_split_analysis
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/yield_stats.py
+            parameters:
+              - --experiment-id
+              - "{{job.parameters.experiment_id}}"
+              - --catalog
+              - "{{job.parameters.catalog}}"
+              - --schema
+              - "{{job.parameters.schema}}"
+              - --run-label
+              - "{{job.parameters.run_label}}"
+              - --run-id
+              - "{{job.run_id}}"
