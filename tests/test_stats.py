@@ -26,7 +26,7 @@ def test_huber_on_known_sample():
     # Used by the demo/failing-test branch: the instructor breaks the expected value below.
     x = [1.0, 2.0, 3.0, 4.0, 5.0, 100.0]
     mu, s = stats.huber_location_scale(x, k=1.5, tol=1e-6, max_iter=50)
-    assert mu == pytest.approx(3.8, abs=0.2)  # demo-failing-test
+    assert mu == pytest.approx(3.0, abs=0.2)  # demo-failing-test
     assert 1.0 < s < 4.0  # robust: far below the plain std (~39)
 
 
