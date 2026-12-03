@@ -34,10 +34,12 @@ statistical_analysis:
   outliers: { iqr_multiplier: 3.0, alpha: 0.05 }
   bootstrap: { n_boot: 2000, seed: 7 }   # n_boot is the knob for how slow "Run split analysis" feels
 
-lakebase:                     # Day 2
-  enabled: false
-  instance: "<placeholder>"
-  database: "<placeholder>"
+lakebase:                     # Day 2: review decisions (writeback.py)
+  enabled: true
+  project: "<placeholder: same as lakebase_project in databricks.yml>"
+  branch: app
+  endpoint: primary
+  schema: yield_app
   table: split_reviews
 
 genie:                        # bonus

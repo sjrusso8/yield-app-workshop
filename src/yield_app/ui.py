@@ -44,10 +44,8 @@ def build_app(settings_dict: dict) -> App:
                 ui.card_header("Review decision"),
                 ui.input_radio_buttons("decision", None, DECISIONS),
                 ui.input_text_area("comment", "Comment"),
-                ui.tooltip(
-                    ui.input_action_button("save", "Save", disabled=True),
-                    "Lakebase writeback arrives on Day 2",
-                ),
+                ui.input_action_button("save", "Save review"),
+                ui.output_data_frame("reviews"),
             ),
         ),
         title="Yield app · split analysis",
@@ -210,18 +208,31 @@ def build_app(settings_dict: dict) -> App:
             fig.update_yaxes(scaleanchor="x")
             return fig
 
+        saved = reactive.value(0)
+
+        @render.data_frame
+        def reviews():
+            saved()  # re-read after each save
+            if not input.experiment():
+                return pd.DataFrame()
+            return pd.DataFrame(writeback.list_reviews(settings_dict, input.experiment()))
+
         @reactive.effect
         @reactive.event(input.save)
         def _save():
-            writeback.save_review(
-                settings_dict,
-                {
-                    "experiment_id": input.experiment(),
-                    "test_txt": selected_param(),
-                    "decision": input.decision(),
-                    "comment": input.comment(),
-                    "reviewer": session.http_conn.headers.get("x-forwarded-email"),
-                },
-            )
+            review = {
+                "experiment_id": input.experiment(),
+                "test_txt": selected_param(),
+                "decision": input.decision(),
+                "comment": input.comment(),
+                "reviewer": session.http_conn.headers.get("x-forwarded-email"),
+            }
+            try:
+                writeback.save_review(settings_dict, review)
+            except Exception as exc:  # show it; the Logs tab has the traceback
+                ui.notification_show(f"Review not saved: {exc}", type="error")
+                raise
+            ui.notification_show("Review saved to Lakebase")
+            saved.set(saved() + 1)
 
     return App(app_ui, server)

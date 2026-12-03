@@ -1,0 +1,30 @@
+# Lakebase Postgres for review decisions. Bundle support for Lakebase is Beta (CLI >= 0.287.0).
+resources:
+  postgres_projects:
+    reviews:
+      project_id: ${var.lakebase_project}
+      display_name: Yield app reviews (${bundle.target})
+  postgres_branches:
+    app:
+      parent: ${resources.postgres_projects.reviews.id}
+      branch_id: app
+      no_expiry: true
+  postgres_endpoints:
+    primary:
+      parent: ${resources.postgres_branches.app.id}
+      endpoint_id: primary
+      endpoint_type: ENDPOINT_TYPE_READ_WRITE
+      autoscaling_limit_min_cu: 0.5   # scales to zero when idle
+      autoscaling_limit_max_cu: 2
+  postgres_roles:
+    owner:                            # owns the database; nobody logs in as it
+      parent: ${resources.postgres_branches.app.id}
+      role_id: yield-app-owner
+      postgres_role: yield_app_owner
+      auth_method: NO_LOGIN
+  postgres_databases:
+    reviewsdb:
+      parent: ${resources.postgres_branches.app.id}
+      database_id: yield-app
+      postgres_database: yield_app
+      role: ${resources.postgres_roles.owner.id}

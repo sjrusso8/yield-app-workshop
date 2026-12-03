@@ -134,3 +134,16 @@ databricks bundle deploy -t dev && databricks bundle run yield_app -t dev
 ```
 
 Locally, set `jobs.yield_stats_id` in `config.yaml` (from `databricks bundle summary -t dev`).
+
+## cp-5 → cp-6: write back to Lakebase
+
+`resources/lakebase.yml` defines a Lakebase project, a branch `app`, an autoscaling endpoint, a database, and the
+no-login role `yield_app_owner` that owns it (bundle support for Lakebase is Beta). The app attaches it as its `reviews-db` resource. `writeback.py` connects as the
+app's own service principal, and the table `yield_app.split_reviews` is created on first use.
+
+Set the same project id in **two** places: `lakebase_project` in `databricks.yml` and `lakebase.project` in
+`config.yaml`, for example `yield-app-dev-steven-russo`. Then:
+
+```bash
+databricks bundle deploy -t dev && databricks bundle run yield_app -t dev
+```

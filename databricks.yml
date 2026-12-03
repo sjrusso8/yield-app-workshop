@@ -11,6 +11,9 @@ variables:
   schema:
     description: Schema with your tables (dev - your cleaned username)
     default: "<placeholder: your cleaned username>"
+  lakebase_project:
+    description: Lakebase project id (lowercase letters, digits, hyphens), e.g. yield-app-dev-<you>
+    default: "<placeholder>"
 
 targets:
   dev:

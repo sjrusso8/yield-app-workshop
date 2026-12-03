@@ -9,6 +9,11 @@ resources:
           job:
             id: ${resources.jobs.yield_stats.id}
             permission: CAN_MANAGE_RUN
+        - name: reviews-db                   # Day 2: Lakebase writeback, as the app SP
+          postgres:
+            branch: ${resources.postgres_branches.app.name}
+            database: ${resources.postgres_databases.reviewsdb.name}
+            permission: CAN_CONNECT_AND_CREATE
         - name: nxp-sp-secret                # option A: lets the app SP read the NXP SP secret
           secret:
             scope: yield-app-${workspace.current_user.short_name}   # you create it (README, cp-2 → cp-3)
