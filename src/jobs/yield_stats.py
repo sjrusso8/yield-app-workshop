@@ -4,6 +4,7 @@ stats.run_split_analysis is the exact function the Day 1 app called. Only where 
 """
 
 import argparse
+import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -66,7 +67,16 @@ def main(argv: list[str] | None = None) -> None:
             .option("mergeSchema", "true")
             .saveAsTable(data.table(settings_dict, key))
         )
-    print(f"yield_stats: experiment={args.experiment_id} run={args.run_id} params={len(summary)}")
+    print(
+        json.dumps(
+            {
+                "event": "yield_stats_done",
+                "experiment_id": args.experiment_id,
+                "run_id": str(args.run_id),
+                "parameters": len(summary),
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

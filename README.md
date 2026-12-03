@@ -157,3 +157,16 @@ and takes that target's values from `config.yaml`'s `targets` block.
 - **`prd`** uses `mode: production`. It runs as the deploy service principal (`run_as`), lives under a fixed
   `root_path`, and deploys only from the `production` branch.
 - **There is no CI file.** `docs/ci_cd.md` lists what a GitLab runner would run, stage by stage.
+
+## cp-7 → cp-8: secure and monitor
+
+- **Who can open the app:** `permissions` on the app resource gives the attendees group `CAN_USE`.
+- **Least privilege as code:** the `acc` / `prd` schemas and their grants are bundle resources. The NXP service
+  principal reads; the deploy service principal writes `split_results`. The catalog-level grants are in
+  `sql/grants.sql`.
+- **Logs:** the app writes one JSON line per event (`run_requested`, `run_finished`, `review_saved`). Find them in
+  the app's **Logs** tab, at `<app url>/logz`, or with `databricks apps logs yield-app-dev`.
+- **History that lasts:** the Jobs UI shows every async run, and `sql/monitoring.sql` has audit, cost and run-history
+  queries.
+
+Fill in `nxp_sp_id` and `deploy_sp_id` in `databricks.yml` before deploying `acc` or `prd`.

@@ -4,6 +4,9 @@ resources:
       name: yield-app-${bundle.target}
       description: Split analysis (scaled-down CABStat) - workshop app
       source_code_path: ../src/yield_app     # relative to this file
+      permissions:                           # who may open the app (CAN_MANAGE stays with owners)
+        - group_name: "<placeholder: workshop attendees group>"
+          level: CAN_USE
       resources:
         - name: yield-stats-job              # Day 2: the app SP may start and watch the job
           job:

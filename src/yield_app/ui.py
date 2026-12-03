@@ -1,6 +1,8 @@
 """Layout and reactivity only: never does math, never builds SQL, never reads files or env."""
 
 import asyncio
+import json
+import logging
 import time
 
 import pandas as pd
@@ -13,6 +15,12 @@ import runner
 import writeback
 
 DECISIONS = {"approve": "Approve", "reject": "Reject", "more_data": "Needs more data"}
+log = logging.getLogger("yield_app")
+
+
+def log_event(event: str, **fields) -> None:
+    """One JSON line per event on stdout/stderr: searchable in the Logs tab and /logz."""
+    log.info(json.dumps({"event": event, **fields}, default=str))
 
 
 def build_app(settings_dict: dict) -> App:
@@ -73,7 +81,7 @@ def build_app(settings_dict: dict) -> App:
 
         @ui.bind_task_button(button_id="run")
         @reactive.extended_task
-        async def analysis(experiment_id: str) -> dict:
+        async def analysis(experiment_id: str, user: str | None) -> dict:
             # Day 2: the analysis runs on a Lakeflow Job; this session only waits, without blocking.
             loop = asyncio.get_running_loop()
             run_id = await loop.run_in_executor(
@@ -81,6 +89,14 @@ def build_app(settings_dict: dict) -> App:
             )
             progress.update(run_id=run_id, life_cycle="PENDING")
             final = await runner.wait_for_run(w.jobs.get_run, run_id, progress=progress)
+            log_event(
+                "run_finished",
+                run_id=run_id,
+                experiment_id=experiment_id,
+                user=user,
+                result=final["result"],
+                duration_s=round(time.monotonic() - progress["started"], 1),
+            )
             return {"experiment_id": experiment_id, **final}
 
         @reactive.effect
@@ -88,7 +104,9 @@ def build_app(settings_dict: dict) -> App:
         def _run():
             progress.clear()
             progress["started"] = time.monotonic()
-            analysis(input.experiment())  # inputs go in as arguments, never read inside the task
+            user = session.http_conn.headers.get("x-forwarded-email")
+            log_event("run_requested", experiment_id=input.experiment(), user=user)
+            analysis(input.experiment(), user)  # inputs go in as arguments, never read in the task
 
         @reactive.calc
         def context():
@@ -232,6 +250,9 @@ def build_app(settings_dict: dict) -> App:
             except Exception as exc:  # show it; the Logs tab has the traceback
                 ui.notification_show(f"Review not saved: {exc}", type="error")
                 raise
+            log_event(
+                "review_saved", **{k: review[k] for k in ("experiment_id", "decision", "reviewer")}
+            )
             ui.notification_show("Review saved to Lakebase")
             saved.set(saved() + 1)
 

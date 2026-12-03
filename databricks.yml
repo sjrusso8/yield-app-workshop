@@ -14,6 +14,12 @@ variables:
   lakebase_project:
     description: Lakebase project id (lowercase letters, digits, hyphens), e.g. yield-app-dev-<you>
     default: "<placeholder>"
+  nxp_sp_id:
+    description: NXP service principal (application id) that runs the app's Unity Catalog queries
+    default: "<placeholder>"
+  deploy_sp_id:
+    description: Deploy service principal (application id); the CI runner, and prd's run_as
+    default: "<placeholder>"
 
 targets:
   dev:
@@ -29,6 +35,17 @@ targets:
     variables:
       schema: yield_app_acc
       lakebase_project: yield-app-acc
+    resources:
+      schemas:
+        yield_app:             # least privilege as code: the schema and its grants live in the repo
+          catalog_name: ${var.catalog}
+          name: ${var.schema}
+          comment: Yield app (acc)
+          grants:
+            - principal: ${var.nxp_sp_id}         # the app's queries: read only
+              privileges: [USE_SCHEMA, SELECT]
+            - principal: ${var.deploy_sp_id}      # the yield_stats job writes split_results
+              privileges: [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE]
 
   prd:
     mode: production           # checks the Git branch, requires run_as and permissions, no overrides
@@ -38,10 +55,21 @@ targets:
       host: "https://<placeholder: 1dp-mfg-sbx host>"
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
     run_as:
-      service_principal_name: "<placeholder: deploy service principal application id>"
+      service_principal_name: ${var.deploy_sp_id}
     permissions:
       - group_name: "<placeholder: yield app owners group>"
         level: CAN_MANAGE
     variables:
       schema: yield_app_prd
       lakebase_project: yield-app-prd
+    resources:
+      schemas:
+        yield_app:
+          catalog_name: ${var.catalog}
+          name: ${var.schema}
+          comment: Yield app (prd)
+          grants:
+            - principal: ${var.nxp_sp_id}
+              privileges: [USE_SCHEMA, SELECT]
+            - principal: ${var.deploy_sp_id}
+              privileges: [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE]
